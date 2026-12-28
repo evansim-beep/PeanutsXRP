@@ -1,0 +1,30 @@
+{
+  "name": "peanuts-escrow",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The safe way to pay a supplier you've never met. Test money only.",
+  "scripts": {
+    "demo": "tsx src/demo.ts",
+    "start": "tsx src/server.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@electric-sql/pglite": "^0.6.4",
+    "express": "^5.3.0",
+    "five-bells-condition": "^5.0.1",
+    "multer": "^2.5.0",
+    "pg": "^8.23.1",
+    "xrpl": "^4.7.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}
