@@ -5,7 +5,7 @@ import { getDeal } from "../src/deals.ts";
 import type { PhotoChecker, Verdict } from "../src/photoCheck.ts";
 import { confirmDelivery, decideDispute, doDueWork, refund, reportProblem } from "../src/payout.ts";
 import { reviewProof, sendProof } from "../src/proof.ts";
-import { PNG, acceptedDeal, db, fakeLedger, lockedDeal, passDeadline } from "./helpers.ts";
+import { PNG, acceptedDeal, db, evan, fakeLedger, lockedDeal, mei, minh, passDeadline } from "./helpers.ts";
 
 const ai = (verdict: Verdict): PhotoChecker => async () => ({ verdict, note: `AI: ${verdict}` });
 const broken: PhotoChecker = async () => { throw new Error("AI is down"); };
@@ -125,15 +125,15 @@ test("a photo check that never finished goes to a person", async () => {
   assert.equal(await status(id), "PROOF_REVIEW");
 });
 
-test("the five new endpoints work over the web", async () => {
+test("proof, payout and disputes work over the web", async () => {
   const server = makeApp(db, fakeLedger(), ai("looks_fine")).listen(0);
   const base = `http://127.0.0.1:${(server.address() as any).port}/deals/`;
-  const post = (path: string, body: unknown = {}) => fetch(base + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const post = (path: string, body: unknown = {}, who = mei) => fetch(base + path, { method: "POST", headers: { "content-type": "application/json", cookie: who.cookie }, body: JSON.stringify(body) });
   const upload = (id: string, file: Buffer, tracking = "T-1") => {
     const form = new FormData();
     form.set("tracking", tracking);
     form.set("photo", new Blob([new Uint8Array(file)]), "photo.png");
-    return fetch(`${base}${id}/proof`, { method: "POST", body: form });
+    return fetch(`${base}${id}/proof`, { method: "POST", headers: { cookie: minh.cookie }, body: form });
   };
   try {
     const { id } = await lockedDeal();
@@ -148,8 +148,8 @@ test("the five new endpoints work over the web", async () => {
     assert.equal((await post(`${id}/dispute`, { reason: "broken" })).status, 200);
     assert.equal((await post(`${id}/confirm`)).status, 409);
     assert.equal((await post(`${id}/refund`)).status, 409);
-    assert.equal((await post(`${id}/decision`, { outcome: "steal" })).status, 400);
-    const done = await post(`${id}/decision`, { outcome: "pay_supplier" });
+    assert.equal((await post(`${id}/decision`, { outcome: "steal" }, evan)).status, 400);
+    const done = await post(`${id}/decision`, { outcome: "pay_supplier" }, evan);
     assert.equal(((await done.json()) as any).status, "PAID");
     const other = await provenDeal();
     assert.equal(((await (await post(`${other.id}/confirm`)).json()) as any).status, "PAID");

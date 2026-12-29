@@ -1,5 +1,6 @@
 // Watch it happen on the real XRP test ledger:  npm run demo
 import { Client } from "xrpl";
+import { signUp } from "./auth.ts";
 import { openDb } from "./db.ts";
 import { acceptDeal, createDeal, getDeal, lockMoney, reconcile } from "./deals.ts";
 import { confirmDelivery, refund } from "./payout.ts";
@@ -29,9 +30,11 @@ try {
     send,
   });
   const ledger = wrap(real);
+  const buyer = await signUp(db, { name: "Mei", email: "mei@example.com", password: "demo-password-1" });
+  const seller = await signUp(db, { name: "Minh", email: "minh@example.com", password: "demo-password-2" });
   const newDeal = async (product: string) => {
-    const deal = await createDeal(db, { product, quantity: 200, amountXrp: "5", deliveryDays: 14 });
-    return acceptDeal(db, deal.id, supplier.wallet.address);
+    const deal = await createDeal(db, { product, quantity: 200, amountXrp: "5", deliveryDays: 14 }, buyer.id);
+    return acceptDeal(db, deal.id, supplier.wallet.address, seller.id);
   };
 
   say("\nPART 1: Mei double-clicks \"Lock\"");

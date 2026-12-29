@@ -1,4 +1,5 @@
-// Starts the API on your own computer, using a test wallet as the buyer.
+// Starts the website and the API on your own computer, using a test wallet as the buyer.
+import { fileURLToPath } from "node:url";
 import { Client } from "xrpl";
 import { makeApp } from "./app.ts";
 import { openDb } from "./db.ts";
@@ -29,4 +30,5 @@ const check = async () => {
 await check();
 
 const port = Number(process.env.PORT ?? 3000);
-makeApp(db, ledger, askClaude).listen(port, "127.0.0.1", () => console.log(`Running at http://localhost:${port} (test money only)`));
+const website = fileURLToPath(new URL("../web/dist", import.meta.url));
+makeApp(db, ledger, askClaude, website).listen(port, "127.0.0.1", () => console.log(`Running at http://localhost:${port} (test money only)`));

@@ -11,15 +11,15 @@ export class DealError extends Error {
 
 const isCount = (n: unknown) => typeof n === "number" && Number.isInteger(n) && n > 0 && n <= 1_000_000;
 
-export async function createDeal(db: Db, input: any) {
+export async function createDeal(db: Db, input: any, buyerId: string) {
   const { product, quantity, amountXrp, deliveryDays } = input ?? {};
   if (typeof product !== "string" || !product.trim()) throw new DealError(400, "product is required");
   if (!isCount(quantity)) throw new DealError(400, "quantity must be a whole number above 0");
   if (!/^\d{1,9}(\.\d{1,6})?$/.test(String(amountXrp)) || Number(amountXrp) <= 0) throw new DealError(400, "amountXrp must be above 0");
   if (!isCount(deliveryDays) || deliveryDays > 365) throw new DealError(400, "deliveryDays must be 1 to 365");
   const { rows } = await db.query(
-    "INSERT INTO deals (product, quantity, amount_xrp, delivery_days) VALUES ($1,$2,$3,$4) RETURNING *",
-    [product.trim(), quantity, String(amountXrp), deliveryDays],
+    "INSERT INTO deals (product, quantity, amount_xrp, delivery_days, buyer_id) VALUES ($1,$2,$3,$4,$5) RETURNING *",
+    [product.trim(), quantity, String(amountXrp), deliveryDays, buyerId],
   );
   return rows[0];
 }
@@ -30,14 +30,18 @@ export async function getDeal(db: Db, id: string) {
   return rows[0];
 }
 
-export async function acceptDeal(db: Db, id: string, supplierAddress: unknown) {
+/** Whoever accepts first becomes the supplier. The buyer cannot accept their own deal. */
+export async function acceptDeal(db: Db, id: string, supplierAddress: unknown, supplierId: string) {
   if (typeof supplierAddress !== "string" || !isValidClassicAddress(supplierAddress)) throw new DealError(400, "that is not a valid XRP address");
   const { rows } = await db.query(
-    "UPDATE deals SET status = 'ACCEPTED', supplier_address = $2 WHERE id::text = $1 AND status = 'CREATED' RETURNING *",
-    [id, supplierAddress],
+    "UPDATE deals SET status = 'ACCEPTED', supplier_address = $2, supplier_id = $3 WHERE id::text = $1 AND status = 'CREATED' AND buyer_id <> $3 RETURNING *",
+    [id, supplierAddress, supplierId],
   );
   if (rows[0]) return rows[0];
-  throw new DealError(409, `deal is already ${(await getDeal(db, id)).status}`);
+  const deal = await getDeal(db, id);
+  if (deal.buyer_id === supplierId) throw new DealError(403, "you cannot accept your own deal");
+  if (!deal.buyer_id) throw new DealError(409, "this deal was made before login existed, so please create a new one");
+  throw new DealError(409, `deal is already ${deal.status}`);
 }
 
 /** Lock the buyer's money. Safe to call twice, and safe if the server dies at any point. */
@@ -113,6 +117,23 @@ async function settle(db: Db, ledger: Ledger, deal: any) {
       [deal.id, deal.lock_id, deal.tx_hash],
     );
   }
+}
+
+/** My deals, newest first. A reviewer also sees the deals waiting for a decision. The photo is left out because it is big. */
+export async function listDeals(db: Db, userId: string, isReviewer: boolean) {
+  const { rows } = await db.query(
+    `SELECT id, product, quantity, amount_xrp, delivery_days, supplier_address, status, tx_hash, refundable_after,
+       tracking, proof_note, proof_ok_at, dispute_reason, move_hash, buyer_id, supplier_id
+     FROM deals WHERE buyer_id = $1 OR supplier_id = $1 OR ($2::boolean AND status IN ('PROOF_REVIEW', 'DISPUTED'))
+     ORDER BY created_at DESC LIMIT 200`,
+    [userId, isReviewer],
+  );
+  return rows;
+}
+
+/** What someone who only has the link may see: enough to decide whether to accept. */
+export function basicDeal(d: any) {
+  return { id: d.id, product: d.product, quantity: d.quantity, amountXrp: String(d.amount_xrp), deliveryDays: d.delivery_days, status: d.status };
 }
 
 /** What a browser may see. The release secret is left out on purpose, and the photo is too big to include. */

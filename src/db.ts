@@ -1,4 +1,4 @@
-// The database: one table, "deals".
+// The database: users, their logins (sessions), and deals.
 // On your laptop this is PGlite, a real Postgres that lives in a folder.
 // When the site goes live, DATABASE_URL points it at a hosted Postgres instead.
 import { mkdirSync } from "node:fs";
@@ -7,9 +7,27 @@ import pg from "pg";
 
 export interface Db {
   query(sql: string, params?: unknown[]): Promise<{ rows: any[] }>;
+  close(): Promise<void>;
 }
 
-const SCHEMA = `
+const USERS = `
+CREATE TABLE IF NOT EXISTS users (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name          TEXT NOT NULL,
+  email         TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,    -- never the real password
+  is_reviewer   BOOLEAN NOT NULL DEFAULT false,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);`;
+
+const SESSIONS = `
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash    TEXT PRIMARY KEY, -- never the real token
+  user_id       UUID NOT NULL REFERENCES users(id),
+  expires_at    TIMESTAMPTZ NOT NULL
+);`;
+
+const DEALS = `
 CREATE TABLE IF NOT EXISTS deals (
   id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   product           TEXT NOT NULL,
@@ -50,9 +68,19 @@ CREATE TABLE IF NOT EXISTS deals (
   created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );`;
 
+// Who is who in each deal. Added separately so a database made before login existed gets them too.
+const PEOPLE = `
+ALTER TABLE deals
+  ADD COLUMN IF NOT EXISTS buyer_id    UUID REFERENCES users(id),
+  ADD COLUMN IF NOT EXISTS supplier_id UUID REFERENCES users(id);`;
+
 export async function openDb(url = process.env.DATABASE_URL, folder = "data/db"): Promise<Db> {
   if (!url && folder !== "memory://") mkdirSync(folder, { recursive: true });
-  const db: Db = url ? new pg.Pool({ connectionString: url }) : new PGlite(folder);
-  await db.query(SCHEMA);
+  let db: Db;
+  if (url) {
+    const pool = new pg.Pool({ connectionString: url });
+    db = { query: (sql, params) => pool.query(sql, params), close: () => pool.end() };
+  } else db = new PGlite(folder);
+  for (const sql of [USERS, SESSIONS, DEALS, PEOPLE]) await db.query(sql);
   return db;
 }

@@ -4,7 +4,7 @@ import { Wallet, decode, validate } from "xrpl";
 import { makeApp } from "../src/app.ts";
 import { getDeal, lockMoney, reconcile } from "../src/deals.ts";
 import { XrpLedger, buildEscrow, type Ledger } from "../src/ledger.ts";
-import { SUPPLIER, acceptedDeal, db, fakeLedger } from "./helpers.ts";
+import { SUPPLIER, acceptedDeal, db, fakeLedger, mei, minh } from "./helpers.ts";
 
 test("ten clicks at once lock the money only once", async () => {
   const deal = await acceptedDeal(), ledger = fakeLedger();
@@ -52,7 +52,7 @@ test("reconcile takes a deal back before it is sent: the old click must not send
 test("the API sends the right status codes and never the release secret", async () => {
   const server = makeApp(db, fakeLedger(), async () => ({ verdict: "looks_fine", note: "ok" })).listen(0);
   const base = `http://127.0.0.1:${(server.address() as any).port}`;
-  const post = (path: string, body: unknown = {}) => fetch(base + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const post = (path: string, body: unknown = {}, who = mei) => fetch(base + path, { method: "POST", headers: { "content-type": "application/json", cookie: who.cookie }, body: JSON.stringify(body) });
   try {
     const good = { product: "Phone cases", quantity: 200, amountXrp: "50", deliveryDays: 14 };
     const made = await post("/deals", good);
@@ -61,9 +61,9 @@ test("the API sends the right status codes and never the release secret", async 
     for (const bad of [{ amountXrp: undefined }, { amountXrp: "-5" }, { quantity: 0 }, { product: " " }, { deliveryDays: 1.5 }]) assert.equal((await post("/deals", { ...good, ...bad })).status, 400);
     assert.equal((await fetch(`${base}/deals/nope`)).status, 404);
     assert.equal((await post(`/deals/${id}/lock`)).status, 409);
-    assert.equal((await post(`/deals/${id}/accept`, { supplierAddress: "wrong" })).status, 400);
-    assert.equal((await post(`/deals/${id}/accept`, { supplierAddress: SUPPLIER })).status, 200);
-    assert.equal((await post(`/deals/${id}/accept`, { supplierAddress: SUPPLIER })).status, 409);
+    assert.equal((await post(`/deals/${id}/accept`, { supplierAddress: "wrong" }, minh)).status, 400);
+    assert.equal((await post(`/deals/${id}/accept`, { supplierAddress: SUPPLIER }, minh)).status, 200);
+    assert.equal((await post(`/deals/${id}/accept`, { supplierAddress: SUPPLIER }, minh)).status, 409);
     const locked = await post(`/deals/${id}/lock`);
     assert.equal(locked.status, 200);
     assert.ok(!(await locked.text()).includes("SECRET"));
@@ -71,21 +71,21 @@ test("the API sends the right status codes and never the release secret", async 
 });
 
 test("the real escrow is valid, and its ID is known before sending", async () => {
-  const mei = Wallet.generate();
+  const wallet = Wallet.generate();
   const terms = { supplier_address: SUPPLIER, amount_xrp: "50.000000", delivery_days: 14 };
   const client: any = { autofill: async (tx: any) => ({ ...tx, Fee: "12", Sequence: 7, LastLedgerSequence: 500 }) };
-  const lock = await new XrpLedger(client, mei).prepareLock(terms);
+  const lock = await new XrpLedger(client, wallet).prepareLock(terms);
   const tx: any = decode(lock.blob);
   validate(tx);
   assert.equal(tx.Amount, "50000000");
   assert.equal(tx.Destination, SUPPLIER);
   assert.match(lock.hash, /^[0-9A-F]{64}$/);
-  const pay = decode((await new XrpLedger(client, mei).preparePayout({ buyer_address: mei.address, escrow_sequence: 7, release_secret: lock.releaseSecret })).blob) as any;
+  const pay = decode((await new XrpLedger(client, wallet).preparePayout({ buyer_address: wallet.address, escrow_sequence: 7, release_secret: lock.releaseSecret })).blob) as any;
   validate(pay);
   assert.equal(pay.Condition, tx.Condition, "the answer matches the puzzle the money was locked with");
   assert.equal(pay.OfferSequence, 7);
-  validate(decode((await new XrpLedger(client, mei).prepareRefund({ buyer_address: mei.address, escrow_sequence: 7, release_secret: "" })).blob) as any);
-  assert.notEqual(buildEscrow(mei.address, terms, new Date()).releaseSecret, lock.releaseSecret);
+  validate(decode((await new XrpLedger(client, wallet).prepareRefund({ buyer_address: wallet.address, escrow_sequence: 7, release_secret: "" })).blob) as any);
+  assert.notEqual(buildEscrow(wallet.address, terms, new Date()).releaseSecret, lock.releaseSecret);
 });
 
 test("reading the ledger's answer", async () => {
