@@ -63,7 +63,7 @@ try {
   say("\nPART 3: the parcel arrives, and Mei double-clicks \"Yes, pay the supplier\"");
   const pretendAi = async () => ({ verdict: "looks_fine" as const, note: "Pretend AI: sealed parcel, label matches." });
   const photo = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]); // stands in for a real photo
-  const proven = await sendProof(db, pretendAi, one.id, { tracking: "SAMPLE-12345", photo });
+  const proven = await sendProof(db, pretendAi, one.id, { courier: "Other", tracking: "SAMPLE-12345", photo });
   say(`  After the photo: ${proven.status} (no money has moved)`);
   const supplierHad = await client.getXrpBalance(supplier.wallet.address);
   sent = 0;

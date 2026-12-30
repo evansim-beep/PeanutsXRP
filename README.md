@@ -11,7 +11,7 @@ npm test        # checks the rules, no internet needed
 npm run demo    # locks real test money on the XRP test ledger
 ```
 
-To run the website: `npm start`, then open `http://localhost:3000`. So far you can sign up, create a deal, and invite a supplier who accepts it.
+To run the website: `npm start`, then open `http://localhost:3000`. So far you can sign up, create a deal, and invite a supplier who accepts it, lock the money on the XRP test ledger, and send proof of delivery, which a reviewer can check, and then pay the supplier.
 
 While changing the website, use `npm run dev` and open `http://localhost:5173`. Pages update as soon as you save. For real photo checks, copy `.env.example` to `.env` and add a Claude API key. Without one, every photo goes to a person.
 
@@ -30,7 +30,7 @@ Sign up or log in first. The browser then sends a login cookie with every reques
 | `GET /deals/:id/photo` | Buyer, supplier, reviewer | See the delivery photo |
 | `POST /deals/:id/accept` | Anyone logged in except the buyer | Agree to the terms and become its supplier |
 | `POST /deals/:id/lock` | Buyer | Lock the money |
-| `POST /deals/:id/proof` | Supplier | Send tracking and a photo |
+| `POST /deals/:id/proof` | Supplier | Send a photo, plus the courier and tracking number if there is one |
 | `POST /deals/:id/confirm` | Buyer | It arrived, so pay the supplier |
 | `POST /deals/:id/dispute` | Buyer | Report a problem |
 | `POST /deals/:id/decision` | Reviewer | Judge a proof or a dispute |
@@ -55,7 +55,6 @@ To make someone a reviewer, stop the server and run `npm run reviewer -- their@e
 
 ## Not built yet
 - Password reset, and checking that an email is real
-- A limit on photo uploads
 - Approving with your own wallet: for now the server holds a test wallet for the buyer
 - Checking tracking numbers with the courier
-- The rest of the website: locking, sending proof, paying and disputes
+- The rest of the website: reporting a problem and settling disputes

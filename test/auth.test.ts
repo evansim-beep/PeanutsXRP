@@ -118,7 +118,7 @@ test("someone with only the link sees the basics", async () => {
 test("the photo is only for the people in the deal and the reviewer", async () => {
   const { id } = await lockedDeal();
   assert.equal((await get(`/deals/${id}/photo`, mei)).status, 404);
-  await sendProof(db, looksFine, id, { tracking: "T-1", photo: PNG });
+  await sendProof(db, looksFine, id, { courier: "DHL", tracking: "TEST-1", photo: PNG });
   assert.equal((await get(`/deals/${id}/photo`)).status, 401);
   assert.equal((await get(`/deals/${id}/photo`, stranger)).status, 403);
   for (const who of [mei, minh, evan]) {
@@ -132,7 +132,7 @@ test("the list shows my deals, and a reviewer also sees disputes", async () => {
   const { id } = await lockedDeal();
   const sees = async (who: Who) => (await (await get("/deals", who)).json() as any[]).some((d) => d.id === id);
   assert.deepEqual([await sees(mei), await sees(minh), await sees(evan), await sees(stranger)], [true, true, false, false]);
-  await sendProof(db, looksFine, id, { tracking: "T-1", photo: PNG });
+  await sendProof(db, looksFine, id, { courier: "DHL", tracking: "TEST-1", photo: PNG });
   await reportProblem(db, id, "wrong item");
   assert.deepEqual([await sees(evan), await sees(stranger)], [true, false]);
   const roleOf = async (who: Who) => (await (await get("/deals", who)).json() as any[]).find((d) => d.id === id).yourRole;

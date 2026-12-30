@@ -86,8 +86,8 @@ export function makeApp(db: Db, ledger: Ledger, checkPhoto: PhotoChecker, websit
 
   // The guard runs before the upload, so strangers cannot send us files
   app.post("/deals/:id/proof", mustBe("supplier"), upload.single("photo"), async (req, res) => {
-    const { tracking, askPerson } = req.body ?? {};
-    reply(res, await sendProof(db, checkPhoto, String(req.params.id), { tracking, photo: req.file?.buffer, askPerson: askPerson === "true" }));
+    const { courier, tracking, askPerson } = req.body ?? {};
+    reply(res, await sendProof(db, checkPhoto, String(req.params.id), { courier, tracking, photo: req.file?.buffer, askPerson: askPerson === "true" }));
   });
 
   app.post("/deals/:id/confirm", mustBe("buyer"), async (req, res) => { reply(res, await confirmDelivery(db, ledger, String(req.params.id))); });
@@ -96,7 +96,7 @@ export function makeApp(db: Db, ledger: Ledger, checkPhoto: PhotoChecker, websit
 
   app.post("/deals/:id/decision", mustBe("reviewer"), async (req, res) => {
     const outcome = req.body?.outcome, id = String(req.params.id);
-    if (outcome === "accept_proof" || outcome === "reject_proof") return reply(res, await reviewProof(db, id, outcome));
+    if (outcome === "accept_proof" || outcome === "reject_proof") return reply(res, await reviewProof(db, id, outcome, req.body.reason));
     if (outcome === "pay_supplier" || outcome === "refund_buyer") return reply(res, await decideDispute(db, ledger, id, outcome));
     throw new DealError(400, "outcome must be accept_proof, reject_proof, pay_supplier or refund_buyer");
   });

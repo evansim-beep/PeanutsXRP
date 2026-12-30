@@ -68,11 +68,14 @@ CREATE TABLE IF NOT EXISTS deals (
   created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );`;
 
-// Who is who in each deal. Added separately so a database made before login existed gets them too.
-const PEOPLE = `
+// Columns added later. Kept separate so a database made before them gets them too.
+const ADDED_LATER = `
 ALTER TABLE deals
   ADD COLUMN IF NOT EXISTS buyer_id    UUID REFERENCES users(id),
-  ADD COLUMN IF NOT EXISTS supplier_id UUID REFERENCES users(id);`;
+  ADD COLUMN IF NOT EXISTS supplier_id UUID REFERENCES users(id),
+  ADD COLUMN IF NOT EXISTS courier TEXT, -- a courier's name, or IN_PERSON
+  ADD COLUMN IF NOT EXISTS proof_tries INTEGER NOT NULL DEFAULT 0; -- how many photos have been sent
+`;
 
 export async function openDb(url = process.env.DATABASE_URL, folder = "data/db"): Promise<Db> {
   if (!url && folder !== "memory://") mkdirSync(folder, { recursive: true });
@@ -81,6 +84,6 @@ export async function openDb(url = process.env.DATABASE_URL, folder = "data/db")
     const pool = new pg.Pool({ connectionString: url });
     db = { query: (sql, params) => pool.query(sql, params), close: () => pool.end() };
   } else db = new PGlite(folder);
-  for (const sql of [USERS, SESSIONS, DEALS, PEOPLE]) await db.query(sql);
+  for (const sql of [USERS, SESSIONS, DEALS, ADDED_LATER]) await db.query(sql);
   return db;
 }

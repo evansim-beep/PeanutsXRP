@@ -123,7 +123,7 @@ async function settle(db: Db, ledger: Ledger, deal: any) {
 export async function listDeals(db: Db, userId: string, isReviewer: boolean) {
   const { rows } = await db.query(
     `SELECT id, product, quantity, amount_xrp, delivery_days, supplier_address, status, tx_hash, refundable_after,
-       tracking, proof_note, proof_ok_at, dispute_reason, move_hash, buyer_id, supplier_id
+       courier, tracking, proof_note, proof_ok_at, dispute_reason, move_hash, buyer_id, supplier_id
      FROM deals WHERE buyer_id = $1 OR supplier_id = $1 OR ($2::boolean AND status IN ('PROOF_REVIEW', 'DISPUTED'))
      ORDER BY created_at DESC LIMIT 200`,
     [userId, isReviewer],
@@ -139,5 +139,5 @@ export function basicDeal(d: any) {
 /** What a browser may see. The release secret is left out on purpose, and the photo is too big to include. */
 export function publicDeal(d: any) {
   return { id: d.id, product: d.product, quantity: d.quantity, amountXrp: String(d.amount_xrp), deliveryDays: d.delivery_days, supplierAddress: d.supplier_address, status: d.status, txHash: d.tx_hash,
-    refundableAfter: d.refundable_after, tracking: d.tracking, proofNote: d.proof_note, proofOkAt: d.proof_ok_at, disputeReason: d.dispute_reason, payoutTxHash: d.move_hash };
+    refundableAfter: d.refundable_after, courier: d.courier, tracking: d.tracking, proofNote: d.proof_note, proofOkAt: d.proof_ok_at, disputeReason: d.dispute_reason, payoutTxHash: d.move_hash };
 }

@@ -2,7 +2,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 
 export type Verdict = "looks_fine" | "problem_found" | "cannot_tell";
-export interface PhotoQuestion { product: string; quantity: number; tracking: string; photo: Buffer; photoType: string }
+export interface PhotoQuestion { product: string; quantity: number; courier: string; tracking: string; photo: Buffer; photoType: string }
 export type PhotoChecker = (q: PhotoQuestion) => Promise<{ verdict: Verdict; note: string }>;
 
 const ANSWER = {
@@ -30,7 +30,7 @@ export const askClaude: PhotoChecker = async (q) => {
       role: "user",
       content: [
         { type: "image", source: { type: "base64", media_type: q.photoType as "image/jpeg", data: q.photo.toString("base64") } },
-        { type: "text", text: `Deal: ${JSON.stringify({ product: q.product, quantity: q.quantity, tracking: q.tracking })}` },
+        { type: "text", text: `Deal: ${JSON.stringify({ product: q.product, quantity: q.quantity, courier: q.courier, tracking: q.tracking })}` },
       ],
     }],
     output_config: { format: { type: "json_schema", schema: ANSWER } },

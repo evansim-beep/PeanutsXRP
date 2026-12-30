@@ -9,7 +9,7 @@ import { PNG, acceptedDeal, db, evan, fakeLedger, lockedDeal, mei, minh, passDea
 
 const ai = (verdict: Verdict): PhotoChecker => async () => ({ verdict, note: `AI: ${verdict}` });
 const broken: PhotoChecker = async () => { throw new Error("AI is down"); };
-const proof = { tracking: "T-1", photo: PNG };
+const proof = { courier: "SingPost", tracking: "TEST-1", photo: PNG };
 const status = async (id: string) => (await getDeal(db, id)).status;
 const provenDeal = async () => sendProof(db, ai("looks_fine"), (await lockedDeal()).id, proof);
 const conflict = { status: 409 };
@@ -20,6 +20,26 @@ test("the AI's answer decides what happens next, but never pays", async () => {
     assert.equal(deal.status, expected);
     assert.equal(deal.move_hash, null);
   }
+});
+
+test("a courier needs a real-looking tracking number, and a delivery in person always goes to a person", async () => {
+  const { id } = await lockedDeal();
+  for (const bad of [{ tracking: "" }, { tracking: undefined }, { tracking: "x" }, { tracking: "<script>" }, { courier: "Pigeon" }, { courier: undefined }]) await assert.rejects(sendProof(db, ai("looks_fine"), id, { ...proof, ...bad }), { status: 400 });
+  let checks = 0;
+  const counting: PhotoChecker = async () => { checks++; return { verdict: "looks_fine", note: "" }; };
+  const deal = await sendProof(db, counting, id, { courier: "IN_PERSON", tracking: "ignored", photo: PNG });
+  assert.equal(deal.status, "PROOF_REVIEW");
+  assert.equal(deal.tracking, null);
+  assert.equal(checks, 0, "the AI was not asked");
+});
+
+test("after 5 AI checks, a person checks the next photo", async () => {
+  const { id } = await lockedDeal();
+  let checks = 0;
+  const unsure: PhotoChecker = async () => { checks++; return { verdict: "cannot_tell", note: "blurry" }; };
+  for (let i = 0; i < 5; i++) assert.equal((await sendProof(db, unsure, id, proof)).status, "LOCKED");
+  assert.equal((await sendProof(db, unsure, id, proof)).status, "PROOF_REVIEW");
+  assert.equal(checks, 5);
 });
 
 test("two uploads at once: only one is checked", async () => {
@@ -36,7 +56,11 @@ test("the supplier can ask for a person, who accepts or rejects", async () => {
   const a = await send(), b = await send();
   assert.equal(a.status, "PROOF_REVIEW");
   assert.equal((await reviewProof(db, a.id, "accept_proof")).status, "PROOF_OK");
-  assert.equal((await reviewProof(db, b.id, "reject_proof")).status, "LOCKED");
+  await assert.rejects(reviewProof(db, b.id, "reject_proof", " "), { status: 400 });
+  const rejected = await reviewProof(db, b.id, "reject_proof", "The label is covered.");
+  assert.equal(rejected.status, "LOCKED");
+  assert.match(rejected.proof_note, /The label is covered/);
+  assert.equal(rejected.move_hash, null, "a review never moves money");
   await assert.rejects(reviewProof(db, b.id, "accept_proof"), conflict);
 });
 
@@ -129,8 +153,9 @@ test("proof, payout and disputes work over the web", async () => {
   const server = makeApp(db, fakeLedger(), ai("looks_fine")).listen(0);
   const base = `http://127.0.0.1:${(server.address() as any).port}/deals/`;
   const post = (path: string, body: unknown = {}, who = mei) => fetch(base + path, { method: "POST", headers: { "content-type": "application/json", cookie: who.cookie }, body: JSON.stringify(body) });
-  const upload = (id: string, file: Buffer, tracking = "T-1") => {
+  const upload = (id: string, file: Buffer, tracking = "TEST-1") => {
     const form = new FormData();
+    form.set("courier", "SingPost");
     form.set("tracking", tracking);
     form.set("photo", new Blob([new Uint8Array(file)]), "photo.png");
     return fetch(`${base}${id}/proof`, { method: "POST", headers: { cookie: minh.cookie }, body: form });
