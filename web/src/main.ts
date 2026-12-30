@@ -3,8 +3,8 @@ import { createApp, watch } from "vue";
 import { createRouter, createWebHistory } from "vue-router";
 import App from "./App.vue";
 import { loadUser, user } from "./api.ts";
-import DealsPage from "./pages/DealsPage.vue";
 import DealPage from "./pages/DealPage.vue";
+import HomePage from "./pages/HomePage.vue";
 import LoginPage from "./pages/LoginPage.vue";
 import NewDealPage from "./pages/NewDealPage.vue";
 import "./style.css";
@@ -12,7 +12,7 @@ import "./style.css";
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: "/", component: DealsPage },
+    { path: "/", component: HomePage, meta: { public: true } }, // the landing page, or My deals after logging in
     { path: "/new", component: NewDealPage },
     { path: "/deal/:id", component: DealPage, meta: { public: true } }, // opened from an invite link
     { path: "/login", component: LoginPage, meta: { public: true } },

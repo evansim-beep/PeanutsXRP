@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { useRoute } from "vue-router";
 import { logIn, signUp } from "../api.ts";
 
-const isNew = ref(false); // false = log in, true = sign up
+const isNew = ref("new" in useRoute().query); // false = log in, true = sign up. The landing page links to /login?new
 const name = ref(""), email = ref(""), password = ref("");
 const error = ref(""), busy = ref(false);
 
