@@ -135,7 +135,7 @@ onUnmounted(() => round++);
 <template>
   <div class="landing">
     <header class="bar wide">
-      <span class="name">Peanuts</span>
+      <span class="name">PeanutsXRP</span>
       <nav>
         <RouterLink to="/login" class="plain">Log in</RouterLink>
         <RouterLink to="/login?new" class="button">Create a deal</RouterLink>

@@ -1,8 +1,10 @@
-# Peanuts Escrow
+# PeanutsXRP
 
-Peanuts is an escrow platform for small businesses paying overseas suppliers for the first time. Funds are locked on the XRP Ledger and released once delivery is confirmed.
+PeanutsXRP is an escrow platform for small businesses paying overseas suppliers for the first time. Funds are locked on the XRP Ledger and released once delivery is confirmed.
 
 It runs on the XRP Ledger Testnet, which simulates real transactions using test XRP with no monetary value.
+
+![A deal from start to finish: the buyer locks the payment on the XRP Ledger, the supplier delivers, and the payment is released](docs/images/demo.gif)
 
 ## Screenshots
 **The buyer locks the payment.** The browser reads the ledger directly and checks that it matches the deal.
@@ -32,7 +34,7 @@ View a completed deal on the public ledger: [funds locked](https://testnet.xrpl.
 If no proof is accepted by the refund deadline, the funds are returned to the buyer automatically.
 
 ## Why the XRP Ledger?
-The XRP Ledger is a public, decentralised blockchain maintained by a network of independent validators. Its built-in escrow feature locks funds under fixed conditions, including the recipient and refund deadline. It is the single source of truth for payments, so either party can verify them independently of Peanuts.
+The XRP Ledger is a public, decentralised blockchain maintained by a network of independent validators. Its built-in escrow feature locks funds under fixed conditions, including the recipient and refund deadline. It is the single source of truth for payments, so either party can verify them independently of PeanutsXRP.
 
 ## Tech Stack
 | Layer | Technology |
@@ -104,7 +106,7 @@ Requests are authenticated with a session cookie, which is set at login.
 | `src/demo.ts` | A walk-through on the real test ledger |
 
 ## Limitations
-- Peanuts holds the escrow release secret, so it controls when funds are released. The recipient and refund deadline are fixed on the ledger.
+- PeanutsXRP holds the escrow release secret, so it controls when funds are released. The recipient and refund deadline are fixed on the ledger.
 - The server holds a test wallet on the buyer's behalf. Approving payments from the buyer's own wallet is planned.
 - Tracking numbers are not yet verified with the courier.
 - Disputes are supported by the API but not yet by the website.

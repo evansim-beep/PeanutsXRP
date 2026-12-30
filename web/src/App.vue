@@ -11,7 +11,7 @@ const onLanding = computed(() => route.path === "/" && !user.value); // it has i
   <RouterView v-if="onLanding" />
   <template v-else>
     <header>
-      <RouterLink to="/" class="brand">Peanuts</RouterLink>
+      <RouterLink to="/" class="brand">PeanutsXRP</RouterLink>
       <div v-if="user" class="account">
         <span>{{ user.name }}</span>
         <button type="button" class="second" @click="logOut().catch(() => {})">Log out</button>

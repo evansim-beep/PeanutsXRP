@@ -26,7 +26,7 @@ const ORDER = [["Quantity", "200"], ["Total price", "25 test XRP"], ["Deliver wi
     <p class="who">{{ label }}</p>
     <div class="phone">
       <div class="app">
-        <div class="top"><b>Peanuts</b><span>{{ who }}</span></div>
+        <div class="top"><b>PeanutsXRP</b><span>{{ who }}</span></div>
         <Transition name="screen" mode="out-in" :duration="180">
           <div :key="screen.heading ?? screen.title" class="page">
             <div>
