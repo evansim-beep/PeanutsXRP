@@ -6,35 +6,30 @@ It runs on the XRP Ledger Testnet, which simulates real transactions using test 
 
 ![A deal from start to finish: the buyer locks the payment on the XRP Ledger, the supplier delivers, and the payment is released](docs/images/demo.gif)
 
-## Screenshots
-**The buyer locks the payment.** The browser reads the ledger directly and checks that it matches the deal.
+## How It Works
+**1. Agree and lock the payment**
+
+The buyer creates a deal and sends the supplier a link. Once the supplier accepts the terms and provides a wallet address, the buyer locks the payment in escrow on the XRP Ledger. The browser then reads the ledger directly and checks that it matches the deal.
 
 ![A deal with 25 test XRP locked, beside the matching record from the XRP Ledger](docs/images/payment-locked.png)
 
-**The same escrow on the public XRP Ledger explorer.**
+**2. Deliver and get paid**
 
-![The EscrowCreate transaction on the XRP Ledger Testnet explorer](docs/images/ledger-explorer.png)
-
-**The buyer reviews the delivery and releases the payment.**
+The supplier submits proof of delivery: a photo, plus the courier and tracking number if there is one. Claude can check the photo, and a human reviewer handles the rest. The buyer then confirms delivery and the supplier is paid.
 
 ![The buyer's option to pay, beside the supplier's delivery proof](docs/images/delivery-review.png)
 
-View a completed deal on the public ledger: [funds locked](https://testnet.xrpl.org/transactions/383772CCE9448E0E69F281C915AB5255D4268302C09EECA2599A9ABEF5A49F9F) · [funds released](https://testnet.xrpl.org/transactions/94B88BE7EEEDF20BD57E49747F196A768B9D1DB44E328283DE1C90269BF9A6B3)
+**3. If something goes wrong**
 
-<sub>Cards are arranged side by side for readability. Sample delivery photo: Polina Tankilevitch, [Pexels](https://www.pexels.com/photo/a-close-up-shot-of-a-package-4440891/).</sub>
-
-## How It Works
-1. The buyer creates a deal and sends the supplier a link.
-2. The supplier accepts the terms and provides a wallet address.
-3. The buyer locks the payment in escrow on the XRP Ledger.
-4. The supplier submits proof of delivery: a photo, plus the courier and tracking number if there is one.
-5. The proof is reviewed. Claude can check the photo, and a human reviewer handles the rest.
-6. The buyer confirms delivery and the supplier is paid. If the buyer does not respond within 3 days of the proof being accepted, the payment is released automatically.
-
-If no proof is accepted by the refund deadline, the funds are returned to the buyer automatically.
+- **The supplier never delivers:** if no proof is accepted by the refund deadline, the funds are returned to the buyer automatically.
+- **The buyer does not respond:** the supplier is paid automatically 3 days after the proof is accepted.
 
 ## Why the XRP Ledger?
 The XRP Ledger is a public, decentralised blockchain maintained by a network of independent validators. Its built-in escrow feature locks funds under fixed conditions, including the recipient and refund deadline. It is the single source of truth for payments, so either party can verify them independently of PeanutsXRP.
+
+![The EscrowCreate transaction on the XRP Ledger Testnet explorer](docs/images/ledger-explorer.png)
+
+View this deal on the public ledger: [funds locked](https://testnet.xrpl.org/transactions/383772CCE9448E0E69F281C915AB5255D4268302C09EECA2599A9ABEF5A49F9F) · [funds released](https://testnet.xrpl.org/transactions/94B88BE7EEEDF20BD57E49747F196A768B9D1DB44E328283DE1C90269BF9A6B3)
 
 ## Tech Stack
 | Layer | Technology |
@@ -114,3 +109,5 @@ Requests are authenticated with a session cookie, which is set at login.
 
 ---
 Originally conceived as a team project at SingHacks 2026.
+
+<sub>In the screenshots, cards are arranged side by side for readability. Sample delivery photo: Polina Tankilevitch, [Pexels](https://www.pexels.com/photo/a-close-up-shot-of-a-package-4440891/).</sub>
